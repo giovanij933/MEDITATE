@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-y9x7F5SfhXTYu7jiZTl7nqRSLOdDKylmUkHKiBjGX3U='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-VkmGcJObGT49O9Ht+NBCYXs+tUp31Eot6GH7yKGdklg='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -585,8 +585,10 @@ function moodChart(pre,post,at){
 // with xf = 'key:value' the row filters (the bar clicks too) and the bar dims when another row is chosen
 const hbar=(label,val,f,c='bga',xf)=>`<div class="ev${xf?' pick'+(xon(xf)?' on':''):''}"${xf?xa(xf):''}><span>${label}</span><b>${val}</b></div><div class="hb${xf?' pick'+(xoff(xf)?' off':''):''}"${xf?` data-a="xf" data-v="${xf}"`:''}><i class="${c}" style="width:${(Math.min(1,f||0)*100).toFixed(1)}%"></i></div>`;
 // chart columns → their day: bars per practice day (Daily minutes) and points per rated day (Mood before → after)
-const dayAt=(dk,fmt)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
-  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(i0)} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
+// a column that stands for several days (a long range) says the average it draws, as its caption does ("Each bar averages 4 days")
+const avgOf=(v,i0,i1)=>{const s=v.slice(i0,i1);return s.reduce((a,x)=>a+(+x||0),0)/(s.length||1)};
+const dayAt=(dk,fmt,span)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
+  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(i0)} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}${span?`: ${span(i0,i1)}`:''}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
 const wlabel=ms=>'Week of '+FMT.dmy.format(ms).replace(/, \d{4}$/,'');
 // the active filters, as chips under the bar: click one to drop it
 function xfBar(){
@@ -651,8 +653,8 @@ function render(){
 <section class="g g21">
  <div class="card"><div class="rowh"><div><p class="h">Mood before → after</p><div class="big ${m.avg==null?'':cls(m.avg)}">${m.avg==null?'—':sg(m.avg,1)}</div></div>
   <div class="eqs">${kv('Before',m.R?s.pre.toFixed(1):'—')}${kv('After',`<span class="pos">${m.R?s.post.toFixed(1):'—'}</span>`)}${kv('Rated',m.R)}${kv('Felt better',pct(m.up,m.R))}</div></div>
-  ${moodChart(m.pre,m.post,dayAt(m.md,i=>`before ${n1(m.pre[i])} → after ${n1(m.post[i])}`))}<div class="hl"><span>- - before</span><span class="pos">— after</span></div></div>
- <div class="card"><p class="h">Daily minutes</p><div class="k">Minutes per practice day</div><div class="big">${hm(s.mins)}</div>${bars(s.vol,0,dayAt(s.dk,i=>`${hm(s.vol[i])}`))}</div>
+  ${moodChart(m.pre,m.post,dayAt(m.md,i=>`before ${n1(m.pre[i])} → after ${n1(m.post[i])}`,(a,b)=>`avg before ${n1(avgOf(m.pre,a,b))} → after ${n1(avgOf(m.post,a,b))}`))}<div class="hl"><span>- - before</span><span class="pos">— after</span></div></div>
+ <div class="card"><p class="h">Daily minutes</p><div class="k">Minutes per practice day</div><div class="big">${hm(s.mins)}</div>${bars(s.vol,0,dayAt(s.dk,i=>`${hm(s.vol[i])}`,(a,b)=>`avg ${hm(avgOf(s.vol,a,b))}`))}</div>
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Weekly minutes</p><div class="k">Last 8 weeks · goal ${hm(S.goal)}</div><div class="big ${m.wkMin>=S.goal?'pos':''}">${hm(m.wkMin)}</div>${bars(m.weeks,0,i=>({a:`data-a="xf" data-v="wk:${m.w0s[i]}"`,title:`${wlabel(m.w0s[i])}: ${hm(m.weeks[i])} — click to show this week`,off:U.x.wk!=null&&U.x.wk!==m.w0s[i]}))}</div>
