@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-ziQIjmZkrNhO1U5YpUYpHEQ0YPcG8F+GNmt1cmBpEmM='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-xd9CJMCkP5THcYYbHI/nbv0+xdxlkN/DgDJQYm184og='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -536,11 +536,11 @@ function table(T){
    <td class="r lk">${e.d==null?na:`<b class="${cls(e.d)}">${sg(e.d,1)}</b>`}</td>
    <td class="dim" title="${esc(e.note)}">${esc(e.note.length>44?e.note.slice(0,43)+'…':e.note)}</td>
    <td class="lp">${tfmt(e.at)} · ${n1(e.mins)} min${e.pre!=null&&e.post!=null?` · mood ${e.pre} → ${e.post}`:''}${e.depth!=null?` · depth ${e.depth}`:''}</td>
-   <td class="r la"><button data-a="edit" data-v="${esc(e.id)}">Edit</button> <button data-a="del" data-v="${esc(e.id)}" aria-label="Delete session">X</button></td></tr>`).join('');
+   <td class="r la"><button class="ui-open" data-a="edit" data-v="${esc(e.id)}" aria-label="Edit the ${KIND[e.kind]} session, ${tfmt(e.at)}"></button></td></tr>`).join('');
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Session log"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th class="r">${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th class="r">${F.th(7)}</th><th>${F.th(8)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
   <tbody>${body||'<tr><td colspan="10" class="dim">No sessions in this view_</td></tr>'}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
 }
 
 /* ---------- meditation metrics (the things Headspace / Calm / Insight Timer track) ---------- */
@@ -678,7 +678,7 @@ function entryForm(t){
   </div>
   <label>Note / journal<textarea name="note" rows="6">${esc(d.note||'')}</textarea></label>
   <datalist id="tch"></datalist>
-  <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
+  ${t?`<button type="button" class="ui-del" data-a="fdel" data-v="${esc(t.id)}">Delete session</button>`:''}<div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#tf'),e=f.elements,tb=$('#tm'),nv=x=>x.value===''?null:+x.value;
   // minutes as text, read like the CSV import (12.5, 12,5 or 12:30): a number field drops a decimal comma, so 7,5 saved as 75
   const read=()=>({kind:e.kind.value,tech:e.tech.value.trim(),at:new Date(e.when.value).getTime(),mins:pm(e.mins.value),pre:nv(e.pre),post:nv(e.post),depth:nv(e.depth),note:e.note.value.trim()});
@@ -1263,6 +1263,7 @@ const ACT={
   xall:()=>{U.kind='all';U.stat='all';U.x={};if(/^\d{4}-/.test(U.range))U.range='all';U.page=0;render()},
   edit:v=>entryForm(S.log.find(t=>t.id===v)),
   // a delete happens at once and can be taken back from the toast (the session goes back where it was)
+  fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
     UI.undo('Session deleted',()=>{S.log.splice(Math.min(i,S.log.length),0,t);save();render()})},
   pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
