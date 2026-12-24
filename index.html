@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-xd9CJMCkP5THcYYbHI/nbv0+xdxlkN/DgDJQYm184og='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-XUA7A3ofe2S9Qhb+Krk1SeaOcu7i8lcmMKz8+raZ6VA='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -528,19 +528,22 @@ function kinds(T){
 const LOGC=[{label:'Time (local)',get:e=>e.at,type:'time'},{label:'Practice',get:e=>KIND[e.kind]},{label:'Technique',get:e=>e.tech},{label:'Min',get:e=>e.mins,type:'num'},
   {label:'Before',get:e=>e.pre,type:'num'},{label:'After',get:e=>e.post,type:'num'},{label:'Depth',get:e=>e.depth,type:'num'},{label:'Shift',get:e=>e.d,type:'num'},{label:'Note',get:e=>e.note},null];
 function table(T){
-  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),pages=Math.max(1,Math.ceil(rows.length/PAGE)),na='<span class="dim">—</span>';
-  U.page=Math.min(Math.max(U.page,0),pages-1);
-  const body=rows.slice(U.page*PAGE,(U.page+1)*PAGE).map(e=>`<tr>
-   <td>${tfmt(e.at)}</td><td class="lm"><b>${KIND[e.kind]}</b></td><td class="dim ln">${esc(e.tech)||'—'}</td>
+  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),na='<span class="dim">—</span>';
+  U.page=Math.max(U.page,0);
+  // newest first, a header for each day with its minutes, and "Show 20 more" (UI.filter(…).list)
+  const L=F.list(rows,{at:e=>e.at,cols:10,shown:(U.page+1)*PAGE,step:PAGE,more:'data-a="pn"',
+   day:D=>{const m=Math.round(D.reduce((s,e)=>s+e.mins,0));return `${m<60?m+' min':hm(m)} · ${D.length} session${D.length===1?'':'s'}`},
+   row:(e,d)=>`<tr>
+   <td>${d?UI.tm(e.at):tfmt(e.at)}</td><td class="lm"><b>${KIND[e.kind]}</b></td><td class="dim ln">${esc(e.tech)||'—'}</td>
    <td class="r">${n1(e.mins)}</td><td class="r">${e.pre??na}</td><td class="r">${e.post??na}</td><td class="r">${e.depth??na}</td>
    <td class="r lk">${e.d==null?na:`<b class="${cls(e.d)}">${sg(e.d,1)}</b>`}</td>
    <td class="dim" title="${esc(e.note)}">${esc(e.note.length>44?e.note.slice(0,43)+'…':e.note)}</td>
-   <td class="lp">${tfmt(e.at)} · ${n1(e.mins)} min${e.pre!=null&&e.post!=null?` · mood ${e.pre} → ${e.post}`:''}${e.depth!=null?` · depth ${e.depth}`:''}</td>
-   <td class="r la"><button class="ui-open" data-a="edit" data-v="${esc(e.id)}" aria-label="Edit the ${KIND[e.kind]} session, ${tfmt(e.at)}"></button></td></tr>`).join('');
+   <td class="lp">${UI.segs([d?UI.tm(e.at):tfmt(e.at),n1(e.mins)+' min',e.pre!=null&&e.post!=null&&`mood ${e.pre} → ${e.post}`,e.depth!=null&&`depth ${e.depth}`])}</td>
+   <td class="r la"><button class="ui-open" data-a="edit" data-v="${esc(e.id)}" aria-label="Edit the ${KIND[e.kind]} session, ${tfmt(e.at)}"></button></td></tr>`});
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Session log"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th class="r">${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th class="r">${F.th(7)}</th><th>${F.th(8)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
-  <tbody>${body||'<tr><td colspan="10" class="dim">No sessions in this view_</td></tr>'}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  ${L.body||'<tbody><tr><td colspan="10" class="dim">No sessions in this view_</td></tr></tbody>'}</table></div>
+  ${L.foot}</div>`;
 }
 
 /* ---------- meditation metrics (the things Headspace / Calm / Insight Timer track) ---------- */
@@ -1266,7 +1269,7 @@ const ACT={
   fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.log.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.log.splice(i,1);save();render();
     UI.undo('Session deleted',()=>{S.log.splice(Math.min(i,S.log.length),0,t);save();render()})},
-  pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
+  pn:()=>{U.page++;render()}   // Show more: 20 more rows of the log
 };
 function shift(k){const d=new Date(U.month.y,U.month.m+k,1);U.month={y:d.getFullYear(),m:d.getMonth()};render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a]){if(!dlg.open)opener=b;ACT[b.dataset.a](b.dataset.v)}});
