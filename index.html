@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-XI45W2HYKal2bjtN7rSKYD/wrDPIC4SqpPzDFHCsZP0='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-NETL4Iuzb/6QE3s35LydgBJ/HGumKgYIMz6sCNJiGDI='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -175,7 +175,7 @@ dialog.rvd{width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
 .rvd .rv ol,.rvd .rv ul{margin:0 0 8px;padding-left:22px}.rvd .rv li{margin:0 0 6px}.rvd .rv li::marker{color:var(--dim)}
 .rvd .rv .tr{display:block;color:var(--dim);font-size:12px}
 .rvd .rv blockquote{margin:0 0 8px;padding:2px 0 2px 12px;border-left:2px solid var(--border);white-space:pre-wrap}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;background:var(--panel);border:1px solid var(--border-soft);color:var(--text-primary);padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast{position:fixed;inset:auto auto 24px 50%;margin:0;overflow:visible;transform:translateX(-50%);max-width:90vw;background:var(--panel);border:1px solid var(--border-soft);color:var(--text-primary);padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 
 @media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g21,.g3{grid-template-columns:1fr}}
@@ -295,7 +295,7 @@ h1.brand{margin:0}
 <main id="app"></main>
 <dialog id="dlg"></dialog>
 <dialog id="gd" aria-labelledby="gdt"></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" popover="manual"></div>
 
 <script src="db.js"></script>
 <script src="sync.js" data-keys="isx.mind.v1"></script>
@@ -359,7 +359,7 @@ const tfmt=ms=>FMT.dt.format(ms);
 const n1=v=>FMT.n1.format(+v);
 // signed points, e.g. +1.5
 const sg=(v,plus)=>{const a=Math.abs(v).toFixed(1);return (a==='0.0'?'':v<0?'-':plus?'+':'')+a};
-const hm=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)}h ${m%60}m`:`${m}m`};
+const hm=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)}h${m%60?` ${m%60}m`:''}`:`${m}m`};
 const cls=v=>v>0?'pos':v<0?'neg':'dim';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 // minutes from "12:30", "1:02:15", "12.5" or "12,5" (a decimal comma); and back to m:ss
@@ -391,7 +391,9 @@ function apart(L){const by=new Map(),f=r=>JSON.stringify(r,(k,v)=>k==='id'||k===
       a.splice(a.indexOf(r),1);do r.at++;while((by.get(r.at)||[]).some(x=>f(x)===k));const b=by.get(r.at);b?b.push(r):by.set(r.at,[r])}})}
 function save(){apart(S.log);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Storage write failed — take a backup')}UI.replan()}
 function setMonth(ms){const d=new Date(ms);U.month={y:d.getFullYear(),m:d.getMonth()}}
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+// above an open sheet too: a dialog's page behind it is under it and out of reach of a screen reader, so the toast goes in
+const TOAST=$('#toast');let tt;
+function toast(m){const t=TOAST;if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();(dlg.open?dlg:document.body).append(t);t.showPopover()}t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 
 // shift = state after - state before. Sessions without both ratings still count for time and streaks.
 // skip leaves filters out (comma-separated): a card that sets a filter shows everything else, with its own choice highlighted
@@ -466,7 +468,7 @@ function bucket(v,max){const n=v.length;if(n<=max)return{v,k:1,r:v.map((_,i)=>[i
 const cap=(k,what='days',mark='bar')=>k>1?`<div class="cap">Each ${mark} averages ${k} ${what}</div>`:'';
 function line(vals,c){
   vals=bucket(vals,120).v;
-  const w=600,h=160,p=6,n=vals.length;if(n<2)return ND;
+  const w=600,h=160,p=6,n=vals.length;if(n<2)return n?'<div class="nd">One day so far</div>':ND;
   const lo=Math.min(0,...vals),hi=Math.max(0,...vals),rg=hi-lo||1;
   const x=i=>(p+i*(w-2*p)/(n-1)).toFixed(1),y=v=>(p+(hi-v)*(h-2*p)/rg).toFixed(1);
   const pts=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
@@ -531,7 +533,7 @@ function kinds(T){
    <td class="r lk">${g.avg==null?na:`<b class="${cls(g.avg)}">${sg(g.avg,1)}</b>`}</td><td class="r">${g.c?Math.round(g.w/g.c*100)+'%':na}</td><td class="r">${g.qn?(g.q/g.qn).toFixed(1):na}</td>
    <td class="lp">${g.n} session${g.n===1?'':'s'} · ${hm(g.m)}${g.c?` · ${Math.round(g.w/g.c*100)}% felt better`:''}${g.qn?` · depth ${(g.q/g.qn).toFixed(1)}`:''}</td></tr>`).join('');
   return `<div class="card gap"><p class="h">By practice</p><div class="tw" tabindex="0" role="region" aria-label="Sessions by practice"><table class="sm ui-lg"><thead><tr><th>Practice</th><th class="r">Sessions</th><th class="r">Time</th><th class="r">Avg shift</th><th class="r">Felt better</th><th class="r">Avg depth</th></tr></thead>
-  <tbody>${rows||'<tr><td colspan="6" class="dim">No sessions in this view_</td></tr>'}</tbody></table></div></div>`;
+  <tbody>${rows||'<tr><td colspan="6" class="dim">No sessions in this view</td></tr>'}</tbody></table></div></div>`;
 }
 
 // the log's columns, for sorting and filtering (UI.filter); the last column holds the row's buttons
@@ -552,7 +554,7 @@ function table(T){
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Session log"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th class="r">${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th class="r">${F.th(7)}</th><th>${F.th(8)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
-  ${L.body||'<tbody><tr><td colspan="10" class="dim">No sessions in this view_</td></tr></tbody>'}</table></div>
+  ${L.body||'<tbody><tr><td colspan="10" class="dim">No sessions in this view</td></tr></tbody>'}</table></div>
   ${L.foot}</div>`;
 }
 
@@ -628,7 +630,7 @@ function render(){
   UI.paint($('#top'),heroToday()+UI.upNext({app:'mind'}),{now:true});
   UI.firstRun(!S.log.length);
   // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
-  UI.paint($('#app'),!S.log.length?`<div class="card empty"><p class="h">Nothing logged</p><p class="dim">Start a timed session, log one by hand, import a CSV, or load a sample year to see how it reads.</p><button class="pri" data-a="go">&#9654; Start</button> <button data-a="add">+ Log</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
+  UI.paint($('#app'),!S.log.length?`<div class="card empty"><p class="h">Nothing logged</p><p class="dim">Start a timed session, log one by hand, import a CSV, or load a sample year to see how it reads.</p><button data-a="add">+ Log</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Streak</p><div class="k">Days in a row</div><div class="big ${A.dsCur?'pos':''}">${A.dsCur} day${A.dsCur===1?'':'s'}</div>
   ${gauge([[m.wkDays/7,'sg',wkF,`This week: ${m.wkDays} of 7 days practiced — click to show this week`]],`${m.wkDays}/7`,'this week')}
@@ -778,8 +780,9 @@ dlg.addEventListener('click',e=>{
 });
 // Esc (or a swipe down) never drops a session: a running one goes down to the bar at the bottom (UI.runBar), where a
 // tap brings it back; one that's done and waiting to be saved stays. The timer and the bell carry on underneath
-dlg.addEventListener('cancel',e=>{if(!R)return;e.preventDefault();if(R.done==null&&window.UI?.runBar)putAway()});
-function putAway(){dlg.close();UI.runBar({label:`${KIND[R.kind]} · ${R.tech}`,text:()=>!R?'':R.paused?'Paused':$('#clk')?.textContent||'',open:()=>{if(R)R.done==null?runView():wrapForm()}})}
+// (only when it's the session that's open: a note or an entry opened while it runs on the bar closes as always)
+dlg.addEventListener('cancel',e=>{if(!R||!dlg.querySelector('#clk,#wf'))return;e.preventDefault();if(R.done==null&&window.UI?.runBar)putAway()});
+function putAway(){dlg.close();UI.runBar({label:`${KIND[R.kind]} · ${R.tech}`,text:()=>{if(!R)return'';if(R.done!=null)return'Done · tap to save it';const el=elapsed()/6e4;return R.paused?'Paused':fm(R.target?Math.max(0,R.target-el):el)},open:()=>{if(R)R.done==null?runView():wrapForm()}});render()}
 // singing-bowl strike: a low fundamental with inharmonic partials and a long tail; n strikes a few seconds apart
 function bell(n=1,soft){
   try{
@@ -921,7 +924,7 @@ function guide(t){
 function moodStep(go){
   dlg.innerHTML=`<div class="rv"><h3>Before you begin</h3><p class="gp">How do you feel right now?</p>
   <div class="rate mdr">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<button type="button" data-md="${i}">${i}</button>`).join('')}</div>
-  <p class="dim c">1 is drained, 10 is great. It's compared with how you feel after.</p>
+  <p class="dim c">1 is scattered or tense, 10 is calm and clear. It's compared with how you feel after.</p>
   <div class="fa2"><button type="button" id="mds">Skip</button></div></div>`;
   dlg.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>go(+b.dataset.md));$('#mds').onclick=()=>go(null);
   dlg.querySelector('[data-md="5"]').focus();
@@ -942,18 +945,20 @@ function runView(){
   const stepLen=()=>R.target&&S1.length?R.target*60000/S1.length:90000;
   const tick=()=>{
     const ms=elapsed(),el=ms/60000;if(R.target&&el>=R.target)return endRun(true);
-    $('#clk').textContent=fm(R.target?R.target-el:el);$('#clk').classList.toggle('held',!!R.paused);
-    $('#bub')?.classList.toggle('held',!!R.paused);
-    if(R.target&&$('#pg'))$('#pg').setAttribute('stroke-dasharray',`${(el/R.target*100).toFixed(2)} 100`);
-    if(R.paused){if($('#pc'))$('#pc').innerHTML='Paused';return}
+    // down on the bar with another sheet open in its place, only the time, the bells and the prompts go on
+    const clk=$('#clk'),pc=clk&&$('#pc'),gp=clk&&$('#gp');
+    if(clk){clk.textContent=fm(R.target?R.target-el:el);clk.classList.toggle('held',!!R.paused);
+      $('#bub')?.classList.toggle('held',!!R.paused);
+      if(R.target&&$('#pg'))$('#pg').setAttribute('stroke-dasharray',`${(el/R.target*100).toFixed(2)} 100`)}
+    if(R.paused){if(pc)pc.innerHTML='Paused';return}
     // interval bell (not on top of the closing bell)
     if(R.bells){const k=Math.floor(el/R.bells);if(k>R.lb){R.lb=k;if(!R.target||R.target-el>.5)bell(1,1);keepRun()}}
-    if(m==='breath'||settling()){const b=breath(ms);$('#pc').innerHTML=`${settling()?'<small>Settle in</small>':''}${CUE[b.c]||b.c}<em>${b.left}</em>`;$('#gp').textContent='';return}
+    if(m==='breath'||settling()){if(pc){const b=breath(ms);pc.innerHTML=`${settling()?'<small>Settle in</small>':''}${CUE[b.c]||b.c}<em>${b.left}</em>`;gp.textContent=''}return}
     if(R.settle&&!R.st){R.st=true;bell(1,1);keepRun()}
-    if(m==='sit'){$('#pc').innerHTML='';$('#gp').textContent=TIP[R.tech]||TIP[R.kind];return}
+    if(m==='sit'){if(pc){pc.innerHTML='';gp.textContent=TIP[R.tech]||TIP[R.kind]}return}
     const i=Math.min(Math.floor(ms/stepLen()),S1.length-1);
     if(i!==R.pi){if(R.pi>=0||m==='guide')bell(1,1);R.pi=i;keepRun();if(m==='guide')say(S1[i])}
-    if(m==='guide'){$('#pc').innerHTML=`<small>${i+1} / ${S1.length}</small>`;$('#gp').textContent=S1[i]}
+    if(m==='guide'&&pc){pc.innerHTML=`<small>${i+1} / ${S1.length}</small>`;gp.textContent=S1[i]}
   };
   // the bubble breathes with a pattern; the quiet orb drifts on a slow 12 s swell
   const anim=()=>{
@@ -970,16 +975,19 @@ function runView(){
   };
   $('#rf').onclick=()=>endRun(false);
   $('#ti')?.addEventListener('click',()=>guide(R.tech));
-  $('#rd').onclick=async()=>{if(elapsed()<60000||await UI.confirm({title:'Discard this session?',body:'The time so far is not logged.',ok:'Discard',cancel:'Keep going',danger:true})){clearRun();dlg.close()}};
-  clearInterval(RI);RI=setInterval(tick,250);tick();
-  sheet();if(!dlg.open)dlg.showModal();
+  $('#rd').onclick=async()=>{if(elapsed()<60000||await UI.confirm({title:'Discard this session?',body:'The time so far is not logged.',ok:'Discard',cancel:'Keep going',danger:true})){clearRun();dlg.close();render()}};
+  clearInterval(RI);RI=setInterval(tick,250);tick();if(!R||R.done!=null)return;   // it had run out while the app was closed: that's its Save form now
+  sheet();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
   wake(true);
 }
 function endRun(auto){
   orbOff();clearInterval(RI);cancelAnimationFrame(RA);RI=0;try{speechSynthesis.cancel()}catch(e){}
   R.done=auto?R.target:Math.max(.1,Math.round(elapsed()/6000)/10);
-  if(auto){bell(3);navigator.vibrate?.([200,120,200])}
-  keepRun();wake(false);wrapForm();
+  if(auto&&elapsed()/6e4-R.target<1.5){bell(3);navigator.vibrate?.([200,120,200])}   // not for one that ended long ago, with the app closed
+  keepRun();wake(false);
+  // another sheet is open, something half typed in it maybe: the Save form comes when that one closes (the bar says so)
+  if(dlg.open&&!$('#clk'))dlg.addEventListener('close',()=>setTimeout(()=>{if(R?.done!=null&&!dlg.open)wrapForm()},350),{once:true});
+  else wrapForm();
 }
 // the writing pad as a note: prompts you left unanswered are dropped (and a lone prompt isn't repeated)
 function journal(){
@@ -991,19 +999,20 @@ function wrapForm(){
   window.UI?.runBar?.(null);
   const note=[R.intent&&`Intention: ${R.intent}`,journal()].filter(Boolean).join('\n\n');
   dlg.innerHTML=`<form id="wf"><h3>Session done · ${fm(R.done)} ${KIND[R.kind].toLowerCase()}</h3>
-  ${rpick('pre','State before',R.pre)}${rpick('post','State after')}${rpick('depth','Depth')}
-  <label>Note / journal<textarea name="note" rows="${R.kind==='J'?8:4}" placeholder="What came up.">${esc(note)}</textarea></label>
+  ${rpick('pre','State before',R.pre)}${rpick('post','State after',R.post)}${rpick('depth','Depth',R.depth)}
+  <label>Note / journal<textarea name="note" rows="${R.kind==='J'?8:4}" placeholder="What came up.">${esc(R.wn??note)}</textarea></label>
   <div class="fa2"><span id="pv"></span><button type="button" class="ghost" id="wd">Discard</button><button class="pri">Save</button></div></form>`;
   const f=$('#wf');
   const sync=()=>{const a=rval('pre'),b=rval('post');$('#pv').innerHTML=a!=null&&b!=null?`Shift <b class="${cls(b-a)}">${sg(b-a,1)}</b>`:''};
-  f.addEventListener('input',sync);sync();
-  $('#wd').onclick=async()=>{if(await UI.confirm({title:'Discard this session?',body:'It ends without being logged.',ok:'Discard',cancel:'Keep it',danger:true})){clearRun();dlg.close()}};
+  // kept with the session, so the app closed before Save doesn't lose it
+  f.addEventListener('input',()=>{sync();R.pre=rval('pre');R.post=rval('post');R.depth=rval('depth');R.wn=f.elements.note.value;keepRun()});sync();
+  $('#wd').onclick=async()=>{if(await UI.confirm({title:'Discard this session?',body:'It ends without being logged.',ok:'Discard',cancel:'Keep it',danger:true})){clearRun();dlg.close();render()}};
   f.addEventListener('submit',ev=>{
     ev.preventDefault();
     const t={id:uid(),kind:R.kind,tech:R.tech,at:R.start,mins:R.done,pre:rval('pre'),post:rval('post'),depth:rval('depth'),note:f.elements.note.value.trim()};
     S.log.push(t);save();clearRun();dlg.close();setMonth(t.at);render();toast(`Logged ${hm(t.mins)} ${KIND[t.kind]}`);setTimeout(()=>window.UI?.bloom?.(),350);
   });
-  sheet();if(!dlg.open)dlg.showModal();
+  sheet();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
 }
 
 function noteForm(day){
@@ -1051,6 +1060,10 @@ function exportCSV(){
     ...T.map(e=>[dtl(e.at),KIND[e.kind],e.tech,e.mins,e.pre??'',e.post??'',e.d??'',e.depth??'',e.note||''])];
   dl(`mind-${ymd(new Date())}.csv`,rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv');
 }
+// the sample's day notes; taking the sample out again takes the ones that still read exactly like these
+const SDAY={open:['Noticed I breathe shallow when the market opens. Sigh first.','Calmer at the open than I used to be.'],long:['Longer sit felt easy today. Keep it.','Twenty minutes went by fast.'],
+  any:['Busy day. A short sit still counts.','Same time, same chair. It\'s getting automatic.']};
+const SBACK=/^Back after \d+ days off\. Coming back matters more than the streak\.$/;
 function sample(){
   /* A year of practice, from a first week of 5-minute sits to a settled habit: a morning session most days (5 min at
      first, about 20 by summer, a long one some weekends), a short rehearsal before the market opens on trading days,
@@ -1063,15 +1076,7 @@ function sample(){
   const pick=a=>a[Math.floor(rnd()*a.length)],gs=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd()),half=v=>Math.round(v*2)/2,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
   // the trading days JOURNAL's sample keeps: weekdays without US market holidays and, until two weeks ago, Christmas week
   // and the first full week of August
-  const hol=d=>{
-    const y=d.getFullYear(),m=d.getMonth(),dd=d.getDate(),nth=(mo,w,n)=>1+(w-new Date(y,mo,1).getDay()+7)%7+7*(n-1);
-    const obs=(mo,day)=>{const x=new Date(y,mo,day),w=x.getDay();x.setDate(day+(w===6?-1:w===0?1:0));return x.getMonth()===m&&x.getDate()===dd};
-    const a=y%19,b=Math.floor(y/100),c=y%100,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-Math.floor(b/4)-g+15)%30;
-    const l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,q=Math.floor((a+11*h+22*l)/451),gf=new Date(y,Math.floor((h+l-7*q+114)/31)-1,(h+l-7*q+114)%31-1);
-    const mem=new Date(y,5,0);mem.setDate(mem.getDate()-(mem.getDay()+6)%7);
-    return (m===0&&(dd===1||dd===2&&d.getDay()===1))||(m===0&&dd===nth(0,1,3))||(m===1&&dd===nth(1,1,3))||(m===gf.getMonth()&&dd===gf.getDate())
-      ||(m===4&&dd===mem.getDate())||obs(5,19)||obs(6,4)||(m===8&&dd===nth(8,1,1))||(m===10&&dd===nth(10,4,4))||obs(11,25);
-  };
+  const hol=d=>{const m=UI.market(ymd(d));return m.shut||m.short};
   const off=d=>{const m=d.getMonth(),dd=d.getDate(),am=1+(8-new Date(d.getFullYear(),7,1).getDay())%7;return (m===11&&dd>=24)||(m===0&&dd<=2)||(m===7&&dd>=am-2&&dd<am+7)};
   // how much each practice lifts the mood at depth 7, and its usual length next to the morning sit
   const LIFT={M:1,B:1.2,S:1.6,V:.7,F:.8,J:.6};
@@ -1080,15 +1085,13 @@ function sample(){
       J:['Three things went right today.','Wrote it out and let it go.','Good day. Wrote down why.']},
     flat:{M:['Busy mind. Kept planning the day.','Restless. Sat through it anyway.'],B:['Hard to slow the exhale today.'],S:['Couldn\'t settle, too much on my mind.'],
       V:['Flat. Mind kept wandering off the script.'],F:['Forced it. Shorter next time.'],J:['Rushed it. Too tired to think.']}};
-  const DAY={open:['Noticed I breathe shallow when the market opens. Sigh first.','Calmer at the open than I used to be.'],long:['Longer sit felt easy today. Keep it.','Twenty minutes went by fast.'],
-    any:['Busy day. A short sit still counts.','Same time, same chair. It\'s getting automatic.']};
   const t0=new Date();t0.setHours(0,0,0,0);const now=Date.now(),add=(d,h,mi,kind,tech,mins,lv,ex={})=>{
     const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,mi).getTime();if(at+mins*6e4>now)return null;
     // the mood before: lower in the stressful spring and on Mondays; the lift grows with depth and the practice
     const depth=kind==='J'?null:cl(Math.round(lv.depth+(kind==='S'?1:0)+gs()*1.1),1,10),pre=cl(half(lv.mood+(d.getDay()===1?-.4:0)+gs()*.8),2,8.5);
     const lift=LIFT[kind]*((depth??6)/7)+gs()*.6,rated=rnd()>.05,post=cl(half(pre+lift),1,10),up=post-pre>=.5;
     const note=rnd()<.13?pick((up?NOTE.good:NOTE.flat)[kind]):'';
-    const e={id:uid(),at,kind,tech,mins,pre:rated?pre:null,post:rated?post:null,depth:rated?depth:null,note,...ex};S.log.push(e);return e};
+    const e={id:'smp'+uid(),at,kind,tech,mins,pre:rated?pre:null,post:rated?post:null,depth:rated?depth:null,note,...ex};S.log.push(e);return e};
   let lapse=0,sick=0,gap=0;
   for(let k=364;k>=0;k--){
     const d=new Date(t0);d.setDate(d.getDate()-k);const w=(364-k)/7,wd=d.getDay(),we=wd===0||wd===6,away=k>13&&off(d),trade=!we&&!away&&!hol(d);
@@ -1112,16 +1115,23 @@ function sample(){
     // a day note now and then; the first day back after a gap says so
     const nk=ymd(d);if(gap>=3&&am)S.notes[nk]??=`Back after ${gap} days off. Coming back matters more than the streak.`;
     // (drawn even when the day has a note already, which stays: a draw skipped would change every day after it)
-    else if(am&&rnd()<.06){const n=pick(trade&&w>20&&rnd()<.5?DAY.open:am.mins>=20?DAY.long:DAY.any);S.notes[nk]??=n}
+    else if(am&&rnd()<.06){const n=pick(trade&&w>20&&rnd()<.5?SDAY.open:am.mins>=20?SDAY.long:SDAY.any);S.notes[nk]??=n}
     if(am)gap=0;else gap++;
   }
   // very early in the morning nothing has happened yet today: a short sit just before now
-  if(!S.log.some(e=>e.at>=t0.getTime())&&now-12*6e4>=t0.getTime())S.log.push({id:uid(),at:now-12*6e4,kind:'M',tech:'Breath counting',mins:10,pre:5.5,post:6.5,depth:6,note:''});
+  if(!S.log.some(e=>e.at>=t0.getTime())&&now-12*6e4>=t0.getTime())S.log.push({id:'smp'+uid(),at:now-12*6e4,kind:'M',tech:'Breath counting',mins:10,pre:5.5,post:6.5,depth:6,note:''});
   // a year in, the sits come to about three hours a week: if the weekly goal is still the untouched 70-minute default,
   // set one that fits, so the goal card isn't always full. A goal you've set yourself is left alone
   if(S.goal===70)S.goal=140;
   save();boot();
 }
+// the sample taken out again (UI.sampled, ARCHITECTURE.md 2oo): its sessions and the day notes that came with it. Mine
+// stay, and so does the weekly goal it set once sessions of mine have counted toward it. Returns the way back
+UI.sampled({app:'mind',what:['session','sessions'],also:'its day notes',close:()=>dlg.close(),take(){
+  const x=UI.sampleIn('mind',S.log),L=S.log.filter(e=>x.ids.has(e.id)),own=Object.values(SDAY).flat(),N=Object.entries(S.notes).filter(([,v])=>own.includes(v)||SBACK.test(v)),g=S.goal;
+  S.log=S.log.filter(e=>!x.ids.has(e.id));N.forEach(([d])=>delete S.notes[d]);if(!x.own&&g===140)S.goal=70;U.range='all';U.page=0;U.x={};save();boot();
+  return()=>{const has=new Set(S.log.map(e=>e.id));S.log=[...L.filter(e=>!has.has(e.id)),...S.log];S.notes={...Object.fromEntries(N),...S.notes};S.goal=g;save();boot()};
+}});
 
 /* ---------- events ---------- */
 /* ---------- daily review: a script to read over at the end of each practice day ----------
@@ -1144,7 +1154,7 @@ function review(day){
   // the day
   let out=sec('The day',`<p>On <b>${pd(day).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</b> I did ${U.kind==='all'?pl(n,'session'):`${n} ${KIND[U.kind]} session${n===1?'':'s'}`} for <b>${mn(mins)}</b>${n>1?' in total':''}`+
     `${U.kind==='all'?`: ${and(K.map(k=>KIND[k]))}`:''}. `+
-    (R.length?`My mood went from <b>${n1(pre)}</b> to <b>${n1(post)}</b>${R.length>1?' on average':''}, a shift of ${sh(shift)}${R.length<n?` (${R.length} of ${n} sessions rated)`:''}. `:'None of the sessions were rated before and after, so there is no mood shift to read. ')+
+    (R.length?`My mood went from <b>${n1(pre)}</b> to <b>${n1(post)}</b>${R.length>1?' on average':''}, a shift of ${sh(shift)}${R.length<n?` (${R.length} of ${n} sessions rated)`:''}. `:`${n===1?'It wasn\'t':'None of the sessions were'} rated before and after, so there is no mood shift to read. `)+
     `${dep!=null?`${Q.length>1?'Average depth':'Depth'} was <b>${n1(dep)}/10</b>.`:''}</p>`);
   // in context: the 20 practice days before, the week so far, the streak
   const D={};all.forEach(e=>{(D[e.day]??={m:0,d:[]}).m+=e.mins;if(e.d!=null)D[e.day].d.push(e.d)});
@@ -1153,7 +1163,7 @@ function review(day){
   let st=0;for(const c=pd(day);D[ymd(c)];c.setDate(c.getDate()-1))st++;
   const last=prev.at(-1),gap=last?dd(last,day):0,low=shift!=null&&as!=null&&shift<as-.5;
   const vs=(a,b,t,w)=>a>b*(1+t)?`<b>${w[0]}</b>`:a<b*(1-t)?`<b>${w[1]}</b>`:w[2];
-  out+=sec('In context',(prev.length?`<p>Over my last ${pl(prev.length,'practice day')} I averaged ${mn(am)} a day, so today was ${vs(mins,am,.15,['longer than usual','shorter than usual','about my usual length'])}. `+
+  out+=sec('In context',(prev.length?`<p>Over my last ${pl(prev.length,'practice day')} I averaged ${mn(am)} a day${day===ymd(new Date())&&new Date().getHours()<20&&mins<am*.85?'':`, so ${day===ymd(new Date())?'today':'this day'} was ${vs(mins,am,.15,['longer than usual','shorter than usual','about my usual length'])}`}. `+
     (shift!=null&&as!=null?`My usual shift is ${sh(as)} per session, and today's ${sh(shift)} was ${shift>as+.3?'<b>higher</b>':shift<as-.3?'<b>lower</b>':'about the same'}.`:'')+`</p>`
     :`<p>This is the first practice day in my log${U.kind==='all'?'':` for ${KIND[U.kind]}`}, so there is nothing to compare it with yet.</p>`)+
     `<p>Week to date (from Monday): <b>${mn(wm)}</b> over ${pl(wd,'day')}, ${wm>=S.goal?`<b class="pos">past</b> my ${hm(S.goal)} weekly goal`:`${Math.round(wm/S.goal*100)}% of my ${hm(S.goal)} weekly goal with ${mn(S.goal-wm)} to go`}.`+
@@ -1220,7 +1230,8 @@ function settingsForm(){
     ${UI.appearance()}
     <div><span><b>Sync</b><small>${window.ISXSync?.state==='ok'?'On · this app syncs across your devices':'Keep every app the same on all your devices'}</small></span><span class="ui-set-btns"><button type="button" data-a="sync">Sync…</button></span></div>
     <div><span><b>Backup</b><small>Saved on this device. Download a copy, or restore one.</small></span><span class="ui-set-btns"><button type="button" data-a="bak">Back up JSON</button><button type="button" data-a="imp">Restore</button></span></div>
-    <div><span><b>Delete everything</b><small>Removes all of this app's data on this device.</small></span><span class="ui-set-btns"><button type="button" class="ui-danger" data-a="clear">Clear all</button></span></div>
+    ${UI.sampleRow()}
+    <div><span><b>Delete everything</b><small>Removes all of this app's data ${window.ISXSync?.state==='ok'?'on every device you sync':'on this device'}.</small></span><span class="ui-set-btns"><button type="button" class="ui-danger" data-a="clear">Clear all</button></span></div>
   </div>
   <div class="fa2"><button type="button" class="pri" data-a="x">Done</button></div>`;
   dlg.showModal();
@@ -1243,23 +1254,24 @@ function weekRev(){
     const K={};T.forEach(e=>{const n=KIND[e.kind]||'Other',o=K[n]??={m:0,n:0,s:[]};o.m+=mn(e);o.n++;if(e.pre!=null&&e.post!=null)o.s.push(e.post-e.pre)});
     const part=h=>h<12?'Morning':h<17?'Afternoon':'Evening',P={};T.forEach(e=>{const o=P[part(new Date(e.at).getHours())]??={m:0,s:[]};o.m+=mn(e);if(e.pre!=null&&e.post!=null)o.s.push(e.post-e.pre)});
     const bk=Object.entries(K).filter(([,v])=>v.s.length>=2).sort((a,b)=>avg(b[1].s)-avg(a[1].s))[0],bt=Object.entries(P).filter(([,v])=>v.s.length>=2).sort((a,b)=>avg(b[1].s)-avg(a[1].s))[0];
-    const miss=ks.filter(k=>k<=ymd(new Date())&&!by(k).length),good=[],look=[],q=['What is my one focus for next week?'];
+    const first=L.reduce((a,e)=>{const d=day(e);return !a||d<a?d:a},''),left=W.left(ws),begun=first>ws,miss=W.missed(ws,first,k=>by(k).length),good=[],look=[],q=['What is my one focus for next week?'];
     if(goal&&min>=goal)good.push(`I hit my weekly goal: <b>${hm(min)}</b> of ${hm(goal)}.`);
     if(dd.length===7)good.push('I practised every day.');
     if(sh!=null&&sh>=.5)good.push(`Sessions lifted my mood <b class="pos">${sg(sh)}</b> on average.`);
     if(bk&&Object.keys(K).length>1)good.push(`${esc(bk[0])} did the most for my mood: <b class="${cls(avg(bk[1].s))}">${sg(avg(bk[1].s))}</b> over ${pl(bk[1].n,'session')}.`);
-    if(goal&&min<goal)look.push(`${hm(goal-min)} short of my ${hm(goal)} goal.`);
+    if(goal&&min<goal&&left)look.push(`${hm(goal-min)} to go for my ${hm(goal)} goal, with ${pl(left,'day')} left.`);
+    else if(goal&&min<goal&&!begun)look.push(`${hm(goal-min)} short of my ${hm(goal)} goal.`);
     if(miss.length&&miss.length<7)look.push(`No practice on ${and(miss.map(wd))}.`);
     if(worse)look.push(`${pl(worse,'session')} left me feeling worse. What was different?`);
-    if(aw!=null&&min<aw*.8)look.push(`Fewer minutes than my usual week (${hm(aw)}).`);
+    if(aw!=null&&min<aw*.8&&!left)look.push(`Fewer minutes than my usual week (${hm(aw)}).`);
     if(bk&&Object.keys(K).length>1)q.push(`What made ${esc(bk[0].toLowerCase())} work, and can I do more of it?`);
     if(miss.length&&miss.length<7)q.push(`What got in the way on ${wd(miss[0])}?`);
-    if(bt)q.push(`Can I move more of my practice to the ${bt[0].toLowerCase()}?`);
+    if(bt&&Object.keys(P).length>1)q.push(`Can I move more of my practice to the ${bt[0].toLowerCase()}?`);
     q.push('One thing to repeat next week. One thing to cut.');
     const more=[['Practices',`<p>${Object.entries(K).sort((a,b)=>b[1].m-a[1].m).map(([n,v])=>`${esc(n)} <b>${hm(v.m)}</b> (${pl(v.n,'session')})`).join(' · ')}.</p>`]];
     if(Object.keys(P).length>1)more.push(['When',`<p>${['Morning','Afternoon','Evening'].filter(p=>P[p]).map(p=>`${p} <b>${hm(P[p].m)}</b>${P[p].s.length?`, mood ${sg(avg(P[p].s))}`:''}`).join(' · ')}.${bt?` My sessions did the most for my mood in the <b>${bt[0].toLowerCase()}</b>.`:''}</p>`]);
     return {week:`I practised <b>${hm(min)}</b> over ${pl(T.length,'session')} on ${pl(dd.length,'day')}${goal?`: <b>${Math.round(min/goal*100)}%</b> of my ${hm(goal)} goal`:''}.${sh!=null?` My mood moved <b class="${cls(sh)}">${sg(sh)}</b> on average: ${better} of ${R.length} rated sessions felt better${worse?`, ${worse} worse`:''}.`:''}`,
-      context:aw!=null?`Over my last ${pl(pw.length,'week')} I averaged <b>${hm(aw)}</b> a week, so this week was ${min>aw*1.05?'<b>more</b> than usual':min<aw*.95?'<b>less</b> than usual':'<b>about usual</b>'}.${st>=2?` That's ${st} weeks in a row at my goal.`:''}`:'',
+      context:aw!=null?`${pw.length>1?`Over my last ${pw.length} weeks I averaged <b>${hm(aw)}</b> a week`:`The week before I did <b>${hm(aw)}</b>`}${left?`. This week has ${pl(left,'day')} left.`:`, so this week was ${min>aw*1.05?'<b>more</b>':min<aw*.95?'<b>less</b>':'<b>about the same</b>'}.`}${st>=2?` That's ${st} weeks in a row at my goal.`:''}`:'',
       days,good,look,more,questions:q};
   }});
 }
@@ -1271,7 +1283,7 @@ const ACT={
   review:()=>reviewForm(rvDefault()),rvgo:v=>v&&reviewForm(v),rvnote:v=>{dlg.classList.remove('rvd');noteForm(v)},
   rvcopy:()=>{const t=reviewText();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Review copied'),()=>toast('Copy failed — select the text instead'))},
   bak:()=>dl(`mind-backup-${ymd(new Date())}.json`,JSON.stringify(S),'application/json'),
-  clear:()=>UI.confirm({title:'Delete everything?',body:'All sessions and notes on this device are deleted. Back up first if you might want them.',ok:'Delete all',danger:true})
+  clear:()=>UI.confirm({title:'Delete everything?',body:`All sessions and notes are deleted${window.ISXSync?.state==='ok'?', on your other devices too':' from this device'}. Back up first if you might want them.`,ok:'Delete all',danger:true})
     .then(ok=>{if(ok){S={log:[],notes:{},goal:S.goal||70};save();U.range='all';boot()}}),
   prev:()=>shift(-1),next:()=>shift(1),tod:()=>{setMonth(Date.now());render()},
   day:v=>{U.range=U.range===v?'all':v;U.page=0;render()},
@@ -1306,9 +1318,12 @@ $('#file').addEventListener('change',async e=>{
   }catch(x){toast('Not a valid backup file')}
 });
 
-function boot(){setMonth(S.log.length?Math.max(...S.log.map(t=>t.at)):Date.now());render()}
-boot();
+// the calendar opens on this month, also on its first days, before anything is logged in it; on the last month with entries
+// only when they're older than that (an imported or restored log)
+function boot(){const last=S.log.length?Math.max(...S.log.map(t=>t.at)):Date.now();setMonth(Date.now()-last<32*864e5?Date.now():last);render()}
+// before the first paint, so Up next is today's from the start (ui.js upNext)
 UI.planner('mind',[KEY,RUN],plan);
+boot();
 if(R)R.done==null?runView():wrapForm();
 // a session logged from another app (REWIRE) lands in storage while this page is open: pick it up instead of overwriting it
 addEventListener('storage',e=>{if(e.key===KEY){S=load();render();UI.replan()}});
